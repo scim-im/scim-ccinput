@@ -1427,7 +1427,7 @@ init_GlossarySyllableInfo ()
 						gb_list =
 							g_sys_global_glossary.sys_syllable_info[i].
 							sys_phrase_word_gb + j;
-						strncpy (gb_list->word,
+						strncpy ((char *) gb_list->word,
 								 tmp + j * sizeof (ccinHanziChar_t),
 								 sizeof (ccinHanziChar_t));
 						gb_list->pinyin_key =
@@ -1478,7 +1478,7 @@ init_GlossarySyllableInfo ()
 						gbk_list =
 							g_sys_global_glossary.sys_syllable_info[i].
 							sys_phrase_word_gbk + j;
-						strncpy (gbk_list->word,
+						strncpy ((char *) gbk_list->word,
 								 tmp + j * sizeof (ccinHanziChar_t),
 								 sizeof (ccinHanziChar_t));
 						gbk_list->pinyin_key =
@@ -1877,7 +1877,7 @@ void
 ccin_load_system_glossary ()
 {
 #define ON_ERROR(syscall) \
-  { frpintf(stderr, _("%s error: file=%s syscall '%s' failed: %s\n"), stderr, "ccin_load_system_glossary", gfname, syscall, strerror(errno)); exit (-1); }
+  { fprintf(stderr, _("%s error: file=%s syscall '%s' failed: %s\n"), "ccin_load_system_glossary", gfname, syscall, strerror(errno)); exit (-1); }
 	FILE *fp;
 	int size;
 	long off;
@@ -1924,7 +1924,7 @@ void
 ccin_load_user_frequency ()
 {
 #define ON_ERROR(syscall) \
-  { frpintf(stderr, _("%s: file=%s syscall '%s' failed: %s\n"), "ccin_load_user_frequency", buf, syscall, strerror(errno)); /*exit (-1);*/ }
+  { fprintf(stderr, _("%s: file=%s syscall '%s' failed: %s\n"), "ccin_load_user_frequency", buf, syscall, strerror(errno)); /*exit (-1);*/ }
 	FILE *fp;
 	int size;
 	int i = 0, j = 0;
@@ -2044,7 +2044,7 @@ void
 ccin_load_system_frequency ()
 {
 #define ON_ERROR(syscall) \
-  { frpintf(stderr, _("%s: file=%s syscall '%s' failed: %s\n"), "ccin_load_system_frequency", buf, syscall, strerror(errno)); exit (-1); }
+  { fprintf(stderr, _("%s: file=%s syscall '%s' failed: %s\n"), "ccin_load_system_frequency", buf, syscall, strerror(errno)); exit (-1); }
 	FILE *fp;
 	int size;
 	int i = 0, j = 0;

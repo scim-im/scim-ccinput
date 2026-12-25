@@ -206,8 +206,8 @@ ccinSyllableSegmentHead_t;
 //以下关于模糊音
 typedef struct ccinFuzzyPinYinKey
 {
-	char *p_pinyinkey_1;
-	char *p_pinyinkey_2;
+	const char *p_pinyinkey_1;
+	const char *p_pinyinkey_2;
 }
 ccinFuzzyPinYinKey_t;
 
@@ -237,9 +237,9 @@ ccinFuzzyInvalidSyllable_t;
 //以下关于双拼
 typedef struct ccinSPMappingKey
 {
-	char * sp_initial_key;
-	char * sp_final_key_1;
-	char * sp_final_key_2;
+	const char * sp_initial_key;
+	const char * sp_final_key_1;
+	const char * sp_final_key_2;
 }
 ccinSPMappingKey_t;
 

@@ -161,7 +161,7 @@ GenericKeyIndexLib::set_valid_chars (const String &valid_chars, uint32 max_key_l
     for (String::const_iterator it=valid_chars.begin (); it!=valid_chars.end (); ++it) {
         if (*it > ' ') {
             ++m_num_of_valid_chars;
-            m_char_value_table [*it] = m_num_of_valid_chars;
+            m_char_value_table [(unsigned char) *it] = m_num_of_valid_chars;
             m_value_char_table [m_num_of_valid_chars] = *it;
         }
     }
@@ -220,8 +220,8 @@ GenericKeyIndexLib::set_single_wildcards (const String &singles)
 
     for (i=0; i<singles.length (); ++i) {
         ch = singles [i];
-        if (ch > ' ' && m_char_value_table [ch] == 0) {
-            m_char_value_table [ch] = SCIM_GT_SINGLE_WILDCARD_VALUE;
+        if (ch > ' ' && m_char_value_table [(unsigned char) ch] == 0) {
+            m_char_value_table [(unsigned char) ch] = SCIM_GT_SINGLE_WILDCARD_VALUE;
             ret = true;
         }
     }
@@ -246,8 +246,8 @@ GenericKeyIndexLib::set_multi_wildcards (const String &multis)
 
     for (i=0; i<multis.length (); ++i) {
         ch = multis [i];
-        if (ch > ' ' && m_char_value_table [ch] == 0) {
-            m_char_value_table [ch] = SCIM_GT_MULTI_WILDCARD_VALUE;
+        if (ch > ' ' && m_char_value_table [(unsigned char) ch] == 0) {
+            m_char_value_table [(unsigned char) ch] = SCIM_GT_MULTI_WILDCARD_VALUE;
             ret = true;
         }
     }
@@ -283,9 +283,9 @@ bool
 GenericKeyIndexLib::is_valid_char (char val) const
 {
     if (val > ' ' &&
-        (m_char_value_table [val] > 0 ||
-         m_char_value_table [val] == SCIM_GT_SINGLE_WILDCARD_VALUE ||
-         m_char_value_table [val] == SCIM_GT_MULTI_WILDCARD_VALUE))
+        (m_char_value_table [(unsigned char) val] > 0 ||
+         m_char_value_table [(unsigned char) val] == SCIM_GT_SINGLE_WILDCARD_VALUE ||
+         m_char_value_table [(unsigned char) val] == SCIM_GT_MULTI_WILDCARD_VALUE))
         return true;
     return false;
 }
@@ -294,8 +294,8 @@ bool
 GenericKeyIndexLib::is_wildcard_char (char val) const
 {
     if (val > ' ' &&
-         (m_char_value_table [val] == SCIM_GT_SINGLE_WILDCARD_VALUE ||
-          m_char_value_table [val] == SCIM_GT_MULTI_WILDCARD_VALUE))
+         (m_char_value_table [(unsigned char) val] == SCIM_GT_SINGLE_WILDCARD_VALUE ||
+          m_char_value_table [(unsigned char) val] == SCIM_GT_MULTI_WILDCARD_VALUE))
         return true;
     return false;
 }
@@ -315,11 +315,11 @@ GenericKeyIndexLib::is_valid_key (const String &key) const
         ch = *i;
         if (!is_valid_char (ch)) {
             return false;
-        } else if (m_char_value_table [ch] == SCIM_GT_SINGLE_WILDCARD_VALUE) {
+        } else if (m_char_value_table [(unsigned char) ch] == SCIM_GT_SINGLE_WILDCARD_VALUE) {
             if (has_multi_wildcard || no_more_single_wildcard)
                 return false;
             has_single_wildcard = true;
-        } else if (m_char_value_table [ch] == SCIM_GT_MULTI_WILDCARD_VALUE) {
+        } else if (m_char_value_table [(unsigned char) ch] == SCIM_GT_MULTI_WILDCARD_VALUE) {
             if (has_single_wildcard || has_multi_wildcard)
                 return false;
             has_multi_wildcard = true;
@@ -657,7 +657,7 @@ GenericKeyIndexLib::compile_key (std::vector <std::pair <uint32, uint32> > &rang
         max_val *= base;
 
         ch  = key [pos];
-        bit = m_char_value_table [ch];
+        bit = m_char_value_table [(unsigned char) ch];
 
         if (bit == SCIM_GT_MULTI_WILDCARD_VALUE) {
             has_multi_wildcard = true;
@@ -1233,7 +1233,6 @@ GenericTablePhraseLib::input_phrase_frequencies (std::istream &is)
     if (!is) return false;
 
     String temp;
-    uint32 i;
     bool binary;
 
     // Check file header
@@ -1344,7 +1343,6 @@ GenericTablePhraseLib::output_phrase_frequencies (std::ostream &os, bool binary)
 {
     if (!valid () || !os) return false;
 
-    uint32 i;
     String tmp;
     GenericKeyIndexVector::const_iterator it;
 
@@ -1381,7 +1379,6 @@ GenericTablePhraseLib::output_phrase_frequencies (std::ostream &os, bool binary)
     } else {
         char bytes [8];
         std::vector <ucs4_t>::const_iterator cit;
-        uint32 header;
 
         for (it = m_indexes.get_all_key_indexes ().begin ();
             it != m_indexes.get_all_key_indexes ().end (); ++it) {

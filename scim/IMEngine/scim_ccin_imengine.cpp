@@ -49,7 +49,7 @@
 #include <iostream>
 #include <stdio.h>
 
-#ifdef HAVE_CONFIG_Hu
+#ifdef HAVE_CONFIG_H
   #include <config.h>
 #endif
 
@@ -583,10 +583,10 @@ CcinIMEngineInstance::CcinIMEngineInstance (CcinIMEngineFactory *factory,
       m_single_quotation_state (false),
       m_forward (false),
       m_focused (false),
-      m_inputing_caret (0),
-      m_inputing_key (0),
       m_inputed_word_number (0),
       m_inputed_user_word_number (0),
+      m_inputing_caret (0),
+      m_inputing_key (0),
       m_iconv (encoding)
 {
     im_context = ccin_initialize_context ();
@@ -1396,12 +1396,10 @@ CcinIMEngineInstance::post_process (char key)
 void
 CcinIMEngineInstance::lookup_to_converted (int index)
 {
-    if (index < 0 || index >= m_lookup_table.number_of_candidates ())
+    if (index < 0 || index >= (int) m_lookup_table.number_of_candidates ())
         return;
 
     WideString str = m_lookup_table.get_candidate (index);
-    uint32 phrase  = m_lookup_key_indexes [index].second;
-    uint32 freq    = m_factory->m_table.get_phrase_frequency (phrase);
 
     int node_num;
     ccinGBWordInfoList_t *gb_word_node_ptr;
@@ -1728,7 +1726,6 @@ CcinIMEngineInstance::match_key_event (const std::vector<KeyEvent>& keyvec,
 bool
 CcinIMEngineInstance::parse_pinyin_string ()
 {
-    uint32 ret = 0;
     String parse_string;
 
     ccin_reset_context (im_context);	
@@ -2041,8 +2038,6 @@ CcinIMEngineInstance::lookup_delete (char key)
 
         WideString str = m_lookup_table.get_candidate (node_num);
 
-        ccinGBWordInfoList_t *gb_word_node_ptr;
-        ccinGBKWordInfoList_t *gbk_word_node_ptr;
         ccinPhraseTwoWordInfoList_t *two_word_node_ptr;
         ccinPhraseThreeWordInfoList_t *three_word_node_ptr;
         ccinPhraseFourWordInfoList_t *four_word_node_ptr;

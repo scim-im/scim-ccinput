@@ -352,7 +352,7 @@ ccin_sp_to_qp (u_char sp_initial, u_char sp_final, ccinSyllable_t dest_qp, u_lon
 		&& g_sp_config_working[sp_final].sp_final_key_2 == NULL)
 		return -1;
 
-	u_char *pointer_temp = g_sp_config_working[sp_initial].sp_initial_key;
+	const char *pointer_temp = g_sp_config_working[sp_initial].sp_initial_key;
 	if (pointer_temp == NULL)
 		return -1;
 	int dest_total = 0;
