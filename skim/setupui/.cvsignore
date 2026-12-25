@@ -1,9 +1,0 @@
-.deps
-.libs
-Makefile
-Makefile.in
-*.la
-*.lo
-*.moc
-ccinputui.cpp
-ccinputui.h

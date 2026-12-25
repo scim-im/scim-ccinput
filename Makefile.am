@@ -18,9 +18,12 @@
 MAINTAINERCLEANFILES	= Makefile.in
 CLEANFILES		= *.bak
 
-if SCIM_TABLES_ENABLE_SKIM_SUPPORT
-SKIM_SUBDIR=skim
-endif
+ACLOCAL_AMFLAGS		= -I m4
 
-SUBDIRS			= src po scim data icons configs ${SKIM_SUBDIR}
- 
+SUBDIRS			= src po scim data icons configs
+
+EXTRA_DIST		= autogen.sh \
+			  ccinput.spec.in \
+			  COPYING-DOCS \
+			  HACKING
+

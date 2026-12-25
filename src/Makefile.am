@@ -18,7 +18,8 @@
 MAINTAINERCLEANFILES	= Makefile.in
 CLEANFILES		= *.bak
 
-INCLUDES		= -I$(top_srcdir)/src 
+AM_CPPFLAGS		= -I$(top_srcdir)/src \
+			  -DSYSTEM_FILE_PATH=\"@SCIM_DATADIR@/ccinput/\"
 
 CONFIG_SERVER_CCINPUT_MODULE	= libccinput.la
 
@@ -38,13 +39,7 @@ libccinput_la_SOURCES      = file_operation.c \
 			  pinyin_table.c \
 			  glossary_lookup.c \
 			  glossary_adjust.c \
-			  pinyin_parse.c 
-        
-#ccinput_la_LDFLAGS        = -avoid-version \
-#                          -rpath $(moduledir) \
-#                          -module\
-#			  @LIBTOOL_EXPORT_OPTIONS@ \
-#			  @INTLLIBS@                                                                                                                                             
-#cc_la_LIBADD         = $(top_builddir)/src/libscim.la libgenerictable.la
-#ccinput_la_LIBADD         = 
+			  pinyin_parse.c
 
+EXTRA_DIST		= codeset_conv.c codeset_conv.h \
+			  test_on_console.c lookup_result

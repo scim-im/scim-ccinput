@@ -74,7 +74,7 @@ using namespace std;
   #define INPUT_METHOD_NAME "ccinput"
 #endif
 
-#define _(String) dgettext(INPUT_METHOD_NAME,String)
+#define _(String) dgettext(GETTEXT_PACKAGE,String)
 #define N_(String) (String)
 
 #define scim_module_init ccin_LTX_scim_module_init
@@ -191,7 +191,8 @@ _get_table_list (std::vector<String> &table_list, const String &path)
 extern "C" {
     void scim_module_init (void)
     {
-
+        bindtextdomain (GETTEXT_PACKAGE, SCIM_CCINPUT_LOCALEDIR);
+        bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
     }
 
     void scim_module_exit (void)
@@ -1678,11 +1679,6 @@ CcinIMEngineInstance::refresh_all_properties ()
 void
 CcinIMEngineInstance::refresh_status_property ()
 {
-    setlocale (LC_ALL, "");
-    bindtextdomain (INPUT_METHOD_NAME, "/usr/share/locale");
-    textdomain (INPUT_METHOD_NAME);
-    bind_textdomain_codeset (INPUT_METHOD_NAME, "UTF-8");
-
     static String status_forward = _("En");
 
     if (m_focused) {

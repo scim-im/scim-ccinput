@@ -18,23 +18,31 @@
 MAINTAINERCLEANFILES	= Makefile.in
 CLEANFILES		= *.bak
 
-INCLUDES		= @SCIM_GTKUTILS_CFLAGS@ \
-			  -DSCIM_CCIN_LOCALEDIR=\"$(datadir)/locale\"
+AM_CPPFLAGS		= -DSCIM_CCINPUT_LOCALEDIR=\"$(localedir)\" \
+			  -DSCIM_ICONDIR=\"@SCIM_ICONDIR@\"
 
-CONFIG_SERVER_CCIN_SETUP_MODULE= ccin-imengine-setup.la
+if SCIM_BUILD_SETUP
+SETUP_MODULE		= ccin-imengine-setup.la
+endif
 
 # Rules for setup module
 setupmoduledir           = @SCIM_MODULEDIR@/SetupUI
 
-setupmodule_LTLIBRARIES  = $(CONFIG_SERVER_CCIN_SETUP_MODULE)
+setupmodule_LTLIBRARIES  = $(SETUP_MODULE)
 
 ccin_imengine_setup_la_SOURCES = scim_ccin_imengine_setup.cpp
 
-ccin_imengine_setup_la_CFLAGS  = @SCIM_GTKUTILS_CFLAGS@ @SCIM_CFLAGS@
+ccin_imengine_setup_la_CXXFLAGS = @SCIM_GTKUTILS_CFLAGS@ @SCIM_CFLAGS@
 
 ccin_imengine_setup_la_LDFLAGS = -avoid-version \
-			     	-rpath $(setupmoduledir) \
 				-module \
-				@LIBTOOL_EXPORT_OPTIONS@ \
-				@INTLLIBS@ \
-				@SCIM_LIBS@
+				@LIBTOOL_EXPORT_OPTIONS@
+
+ccin_imengine_setup_la_LIBADD = @SCIM_GTKUTILS_LIBS@ @SCIM_LIBS@ @LTLIBINTL@
+
+# SCIM loads modules with dlopen(3); the libtool archives are not needed.
+install-data-hook:
+	rm -f $(DESTDIR)$(setupmoduledir)/ccin-imengine-setup.la
+
+uninstall-hook:
+	rm -f $(DESTDIR)$(setupmoduledir)/ccin-imengine-setup.so

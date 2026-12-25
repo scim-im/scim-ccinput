@@ -1,0 +1,34 @@
+# autotools
+Makefile
+Makefile.in
+/aclocal.m4
+/autom4te.cache/
+/build-aux/
+/config.h
+/config.h.in
+/config.log
+/config.status
+/configure
+/configure~
+/config.h.in~
+/libtool
+/stamp-h1
+/m4/
+/ABOUT-NLS
+/scim-ccinput.spec
+# gettext
+/po/*
+!/po/*.po
+!/po/LINGUAS
+!/po/Makevars
+!/po/POTFILES.in
+# build output
+.deps/
+.libs/
+*.o
+*.lo
+*.la
+*.gmo
+/scim-ccinput-*.tar.*
+/ccinput.spec
+/configs/ccinput.cfg

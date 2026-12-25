@@ -25,8 +25,7 @@
  */
 
 
-#ifndef _CCINPUT_H
-#define _CCINPUT_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -60,7 +59,9 @@ extern "C"
 #define SYSTEM_FILE_PATH	"../data/"
 #define USER_FILE_PATH	"/.ccinput/"
 #else
+#ifndef SYSTEM_FILE_PATH
 #define SYSTEM_FILE_PATH	"/usr/share/scim/ccinput/"
+#endif
 #define USER_FILE_PATH	"/.ccinput/"
 #endif
 
@@ -365,6 +366,4 @@ ccinIMContext_t;
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

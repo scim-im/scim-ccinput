@@ -18,30 +18,35 @@
 MAINTAINERCLEANFILES    = Makefile.in
 CLEANFILES              = *.bak
 
-INCLUDES                = -I$(top_srcdir)/src @SCIM_CFLAGS@ \
-			  -DSCIM_CCIN_SERVER_MODULE_DATADIR=\"@SCIM_DATADIR@/ccinput\"
-			  -DSCIM_ICONDIR=\"@SCIM_ICONDIR@\"
+AM_CPPFLAGS             = -I$(top_srcdir)/src \
+			  -DSCIM_CCIN_SERVER_MODULE_DATADIR=\"@SCIM_DATADIR@/ccinput\" \
+			  -DSCIM_ICONDIR=\"@SCIM_ICONDIR@\" \
+			  -DSCIM_CCINPUT_LOCALEDIR=\"$(localedir)\"
 
 noinst_HEADERS          = scim_generic_table.h \
                           scim_ccin_imengine.h
 
-CONFIG_SERVER_CCIN_MODULE       = ccin.la
-CONFIG_GENERIC_TABLE_LIB        = libgenerictable.la
-
-noinst_LTLIBRARIES              = $(CONFIG_GENERIC_TABLE_LIB)
+noinst_LTLIBRARIES              = libgenerictable.la
 libgenerictable_la_SOURCES      = scim_generic_table.cpp
-
-ccin_la_SOURCES        = scim_ccin_imengine.cpp
-
-ccin_la_LDFLAGS        = -avoid-version -no-undefined\
-                          -rpath $(moduledir) \
-                          -module\
-                          @LIBTOOL_EXPORT_OPTIONS@ \
-                          @INTLLIBS@ \
-                          @SCIM_LIBS@
-
-ccin_la_LIBADD         = libgenerictable.la \
-                         $(top_builddir)/src/libccinput.la
+libgenerictable_la_CXXFLAGS     = @SCIM_CFLAGS@
 
 moduledir               = @SCIM_MODULEDIR@/IMEngine
-module_LTLIBRARIES      = $(CONFIG_SERVER_CCIN_MODULE)
+module_LTLIBRARIES      = ccin.la
+
+ccin_la_SOURCES        = scim_ccin_imengine.cpp
+ccin_la_CXXFLAGS       = @SCIM_CFLAGS@
+
+ccin_la_LDFLAGS        = -avoid-version -no-undefined \
+                         -module \
+                         @LIBTOOL_EXPORT_OPTIONS@
+
+ccin_la_LIBADD         = libgenerictable.la \
+                         $(top_builddir)/src/libccinput.la \
+                         @SCIM_LIBS@ @LTLIBINTL@
+
+# SCIM loads modules with dlopen(3); the libtool archives are not needed.
+install-data-hook:
+	rm -f $(DESTDIR)$(moduledir)/ccin.la
+
+uninstall-hook:
+	rm -f $(DESTDIR)$(moduledir)/ccin.so

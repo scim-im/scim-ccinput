@@ -21,7 +21,8 @@ INST_PICDATA_source	= ccinput.cfg.in
 
 INST_PICDATA		= ccinput.cfg
 
-EXTRA_DIST		= $(INST_PICDATA)
+EXTRA_DIST		= $(INST_PICDATA_source)
+DISTCLEANFILES		= $(INST_PICDATA)
 
 picdatadir		= @SCIM_DATADIR@/ccinput
 picdata_DATA		= $(INST_PICDATA)

@@ -19,7 +19,9 @@ BuildRoot:      %{_tmppath}/%{name}-%{version}-root
 Source0:        %{name}-%{version}.tar.gz
 #NoSource: 0
 
-PreReq:         /sbin/ldconfig, /bin/sh
+Requires:       scim >= @SCIM_VERSION@
+BuildRequires:  scim-devel >= @SCIM_VERSION@
+BuildRequires:  gtk4-devel
 
 %description 
 The ccinput server module is a king of pinyin input method.
@@ -32,7 +34,7 @@ The ccinput server module is a king of pinyin input method.
 
 %build
 CFLAGS="-O3" CXXFLAGS="-O3" \
-%configure --disable-schemas-install
+%configure --disable-static
 
 make 
 
@@ -41,36 +43,22 @@ make
 
 make DESTDIR=${RPM_BUILD_ROOT} install-strip
 
-mkdir -p ${RPM_BUILD_ROOT}/%{_libdir}/scim-1.0/{Config,FrontEnd,IMEngine,SetupUI}
-
 %clean
 [ -n "$RPM_BUILD_ROOT" -a "$RPM_BUILD_ROOT" != / ] && rm -rf $RPM_BUILD_ROOT
 
-%post -p /sbin/ldconfig
-
-%postun -p /sbin/ldconfig
-
 %files
 %defattr(-, root, root)
-%doc AUTHORS COPYING README ChangeLog 
-%dir %{_libdir}/scim-1.0/FrontEnd
-%dir %{_libdir}/scim-1.0/IMEngine
-%dir %{_libdir}/scim-1.0/Config
-%dir %{_libdir}/scim-1.0/SetupUI
-%{_datadir}/locale/zh_CN/LC_MESSAGES/ccinput.mo
+%doc AUTHORS COPYING README ChangeLog
+%{_datadir}/locale/*/LC_MESSAGES/%{name}.mo
+@SCIM_MODULEDIR@/IMEngine/ccin.so
+@SCIM_MODULEDIR@/SetupUI/ccin-imengine-setup.so
+%dir @SCIM_DATADIR@/ccinput
+@SCIM_DATADIR@/ccinput/sysfreq.tbl
+@SCIM_DATADIR@/ccinput/sysgloss.tbl
+@SCIM_DATADIR@/ccinput/ccinput.cfg
+@SCIM_ICONDIR@/ccinput.png
+@SCIM_ICONDIR@/sp_*.png
 
-%dir %{_datadir}/scim/ccinput
-%dir %{_datadir}/locale
-%dir %{_datadir}/locale/zh_CN
-%dir %{_datadir}/locale/zh_CN/LC_MESSAGES
-
-%{_libdir}/scim-1.0/IMEngine/ccinput.so
-%{_libdir}/scim-1.0/SetupUI/ccinput-server-setup.so
-%{_datadir}/scim/ccinput/sysfreq.tbl
-%{_datadir}/scim/ccinput/sysgloss.tbl
-%{_datadir}/scim/ccinput/ccinput.cfg
-%{_datadir}/scim/ccinput/ccinput.png
- 
 #--------------------------------------------------
 
 %changelog

@@ -26,6 +26,10 @@
 #define Uses_SCIM_UTILITY
 #define Uses_SCIM_ICONV
 
+#ifdef HAVE_CONFIG_H
+  #include <config.h>
+#endif
+
 #include <gtk/gtk.h>
 #include "scim.h"
 #include <gtk/scimkeyselection.h>
@@ -41,7 +45,7 @@
     #define SCIM_ICONDIR "/usr/share/scim/icons"
 #endif
 
-#define _(String) dgettext(INPUT_METHOD_NAME,String)
+#define _(String) dgettext(GETTEXT_PACKAGE,String)
 #define N_(String) (String)
 
 #include <scim.h>
@@ -85,9 +89,8 @@ static bool        query_changed ();
 extern "C" {
     void scim_module_init (void)
     {
-        bindtextdomain (INPUT_METHOD_NAME, SCIM_CCIN_LOCALEDIR);
-        textdomain (INPUT_METHOD_NAME);
-        bind_textdomain_codeset (INPUT_METHOD_NAME, "UTF-8");
+        bindtextdomain (GETTEXT_PACKAGE, SCIM_CCINPUT_LOCALEDIR);
+        bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
     }
 
     void scim_module_exit (void)
@@ -106,11 +109,6 @@ extern "C" {
 
     String scim_setup_module_get_name (void)
     {
- /*       setlocale (LC_ALL, "");
-        bindtextdomain (INPUT_METHOD_NAME, "/usr/share/locale");
-        textdomain (INPUT_METHOD_NAME);
-        bind_textdomain_codeset (INPUT_METHOD_NAME, "UTF-8");*/
-
         return String (_("CC Input"));
     }
 
@@ -243,12 +241,6 @@ GtkWidget *
 create_setup_window ()
 {
     static GtkWidget *window = 0;
-/*/
-    setlocale (LC_ALL, "");
-    bindtextdomain (INPUT_METHOD_NAME, "/usr/share/locale");
-    textdomain (INPUT_METHOD_NAME);
-    bind_textdomain_codeset (INPUT_METHOD_NAME, "UTF-8");
-//*/
     if (!window) {
         GtkWidget *notebook;
         // Create the Notebook.
