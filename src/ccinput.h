@@ -27,6 +27,8 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -175,7 +177,7 @@ ccinGlossaryTableInfo_t;
 //有共同首音节的词组文件块的头信息类型
 typedef struct ccinSyllableSegmentHeadInfo
 {
-	u_long offset;				//该结构在文件中的偏移量
+	uint32_t offset;				//该结构在文件中的偏移量
 	u_short size;				//该结构的字节数
 }
 ccinSyllableSegmentHeadInfo_t;
@@ -183,7 +185,7 @@ ccinSyllableSegmentHeadInfo_t;
 //词库文件头类型
 typedef struct ccinGlossaryFileHead
 {
-	u_long phrase_total;
+	uint32_t phrase_total;
 	ccinSyllableSegmentHeadInfo_t
 		phrase_syllable_segment_head_info[SYLLABLE_TOTAL];
 }

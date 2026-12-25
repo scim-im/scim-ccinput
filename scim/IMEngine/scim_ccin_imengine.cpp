@@ -733,7 +733,7 @@ CcinIMEngineInstance::process_key_event (const KeyEvent& key)
             return erase (false);
 
         //select lookup table
-        uint32 pos = m_factory->m_table.get_select_key_pos (key.get_ascii_code ());
+        size_t pos = m_factory->m_table.get_select_key_pos (key.get_ascii_code ());
         if (pos != String::npos) {
             if (key.mask & (SCIM_KEY_ControlMask)) {
                 return lookup_delete (key.get_ascii_code ());
@@ -1958,6 +1958,8 @@ CcinIMEngineInstance::create_lookup_table() {
         m_lookup_key_indexes.push_back (std::pair <uint32, uint32> (0,0));
     }
 
+
+    return true;
 }
 
 bool
@@ -2017,8 +2019,8 @@ CcinIMEngineInstance::add_user_phrase (WideString &ret) {
 
         ccin_add_user_phrase (len, (ccinHanziChar_t *)buffer_for_display, pinyin_key);
 
-        free(buffer_for_display);
-        free(pinyin_key);
+        delete [] buffer_for_display;
+        delete [] pinyin_key;
         return true;
     }
 }

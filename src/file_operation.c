@@ -1946,7 +1946,7 @@ ccin_load_system_glossary ()
 //   printf("%s\n",SYSTEM_FILE_PATH "" SYSTEM_GLOSSARY_FILE_NAME); 
 	if ((fp = ccin_open_user_file (gfname, sizeof (gfname), SYSTEM_GLOSSARY_FILE_NAME)) == NULL)
 	{
-		strcat(gfname, SYSTEM_FILE_PATH "" SYSTEM_GLOSSARY_FILE_NAME);
+		strcpy(gfname, SYSTEM_FILE_PATH "" SYSTEM_GLOSSARY_FILE_NAME);
 		fp = fopen (gfname, "rb");
 		if (!fp) ON_ERROR("fopen")
 	}
@@ -1989,7 +1989,7 @@ ccin_load_user_frequency ()
 
 	if ((fp = ccin_open_user_file (buf, sizeof (buf), USER_FREQUENCY_FILE_NAME)) == NULL)
 	{
-		strcat (buf, SYSTEM_FILE_PATH "" USER_FREQUENCY_FILE_NAME);
+		strcpy (buf, SYSTEM_FILE_PATH "" USER_FREQUENCY_FILE_NAME);
 		fp = fopen (buf, "rb");
 		if (!fp)
 		{
@@ -2104,7 +2104,7 @@ ccin_load_system_frequency ()
 
 	if ((fp = ccin_open_user_file (buf, sizeof (buf), SYSTEM_FREQUENCY_FILE_NAME)) == NULL)
 	{
-		strcat (buf, SYSTEM_FILE_PATH "" SYSTEM_FREQUENCY_FILE_NAME);
+		strcpy (buf, SYSTEM_FILE_PATH "" SYSTEM_FREQUENCY_FILE_NAME);
 		fp = fopen (buf, "rb");
 		if (!fp) ON_ERROR("fopen")
 	}

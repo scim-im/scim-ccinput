@@ -84,7 +84,7 @@ is_standard_pinyin (const char *origin_string, u_short origin_string_len)
 	i = g_syllable_hash[temp - 'a'][0] - 1;
 	uplimit = i + g_syllable_hash[temp - 'a'][1];
 
-	for (; i <= uplimit; i++)
+	for (; i < uplimit; i++)
 	{
 		if (strlen (g_standard_syllable_table[i]) == origin_string_len)
 			//先限定一下长度，既防止部分比较，又过滤很多（至少一半）不必要的比较。
