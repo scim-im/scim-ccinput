@@ -30,12 +30,11 @@
   #include <config.h>
 #endif
 
+#include <libintl.h>
 #include <gtk/gtk.h>
 #include "scim.h"
-#include <gtk/scimkeyselection.h>
 
 #include <stdio.h>
-#include <iostream>
 
 #ifndef INPUT_METHOD_NAME 
   #define INPUT_METHOD_NAME "ccinput"
@@ -50,7 +49,6 @@
 
 #include <scim.h>
 using namespace scim;
-using namespace std;
 
 #define scim_module_init ccin_imengine_setup_LTX_scim_module_init
 #define scim_module_exit ccin_imengine_setup_LTX_scim_module_exit
@@ -133,123 +131,249 @@ extern "C" {
     }
 } // extern "C"
 
-// Internal data structure
-struct KeyboardConfigData
+static bool    __config_Fuzzy_Wang_Huang = false;
+static bool    __config_Fuzzy_An_Ang     = false;
+static bool    __config_Fuzzy_En_Eng     = false;
+static bool    __config_Fuzzy_In_Ing     = false;
+static bool    __config_Fuzzy_C_Ch       = false;
+static bool    __config_Fuzzy_S_Sh       = false;
+static bool    __config_Fuzzy_Z_Zh       = false;
+static bool    __config_Fuzzy_F_H        = false;
+static bool    __config_Fuzzy_L_N        = false;
+static bool    __config_Fuzzy_K_G        = false;
+static bool    __config_Fuzzy_R_L        = false;
+
+static bool    __config_shuangpin        = false;
+static String  __config_Shuangpin_Kind   = "chinesestar";
+static bool    __config_GBK              = false;
+
+static bool    __have_changed            = false;
+
+// The shuangpin kinds: config value, label and keyboard map picture.
+struct ShuangpinKind
 {
     const char *key;
     const char *label;
-    const char *title;
-    const char *tooltip;
-    GtkWidget  *entry;
-    GtkWidget  *button;
-    String      data;
+    const char *image;
 };
 
-static bool    __config_Fuzzy_Wang_Huang = false;
-static bool    __config_Fuzzy_An_Ang     = false;
-static bool    __config_Fuzzy_En_Eng      = false;
-static bool    __config_Fuzzy_In_Ing      = false;
-static bool    __config_Fuzzy_C_Ch      = false;
-static bool    __config_Fuzzy_S_Sh      = false;
-static bool    __config_Fuzzy_Z_Zh      = false;
-static bool    __config_Fuzzy_F_H       = false;
-static bool    __config_Fuzzy_L_N      = false;
-static bool    __config_Fuzzy_K_G      = false;
-static bool    __config_Fuzzy_R_L      = false;
+static const ShuangpinKind __shuangpin_kinds [] = {
+    { "chinesestar", N_("chinesestar"), "sp_st.png" },
+    { "nature",      N_("nature"),      "sp_zr.png" },
+    { "microsoft",   N_("microsoft"),   "sp_ms.png" },
+    { "ziguang",     N_("ziguang"),     "sp_zg.png" },
+    { "abc",         N_("abc"),         "sp_zn.png" },
+    { "liu",         N_("liu"),         "sp_ls.png" },
+};
 
-static bool    __config_shuangpin		  	= false;
-static String  __config_Shuangpin_Kind		= "chinesestar";
-static bool    __config_GBK		      		= false;
+static const guint __num_shuangpin_kinds =
+    sizeof (__shuangpin_kinds) / sizeof (__shuangpin_kinds [0]);
 
+// A check button bound to a boolean config value.
+struct ToggleConfigData
+{
+    const char *label;
+    bool       *value;
+    GtkWidget  *widget;
+};
 
-static GtkWidget *    __widget_Fuzzy_Wang_Huang = 0;
-static GtkWidget *    __widget_Fuzzy_An_Ang     = 0;
-static GtkWidget *    __widget_Fuzzy_En_Eng      = 0;
-static GtkWidget *    __widget_Fuzzy_In_Ing      = 0;
-static GtkWidget *    __widget_Fuzzy_C_Ch      = 0;
-static GtkWidget *    __widget_Fuzzy_S_Sh      = 0;
-static GtkWidget *    __widget_Fuzzy_Z_Zh      = 0;
-static GtkWidget *    __widget_Fuzzy_F_H       = 0;
-static GtkWidget *    __widget_Fuzzy_L_N      = 0;
-static GtkWidget *    __widget_Fuzzy_K_G      = 0;
-static GtkWidget *    __widget_Fuzzy_R_L      = 0;
+static ToggleConfigData __fuzzy_initials [] = {
+    { N_("Fuzzy_C_Ch"), &__config_Fuzzy_C_Ch, 0 },
+    { N_("Fuzzy_S_Sh"), &__config_Fuzzy_S_Sh, 0 },
+    { N_("Fuzzy_Z_Zh"), &__config_Fuzzy_Z_Zh, 0 },
+    { N_("Fuzzy_F_H"),  &__config_Fuzzy_F_H,  0 },
+    { N_("Fuzzy_L_N"),  &__config_Fuzzy_L_N,  0 },
+    { N_("Fuzzy_K_G"),  &__config_Fuzzy_K_G,  0 },
+    { N_("Fuzzy_R_L"),  &__config_Fuzzy_R_L,  0 },
+    { 0, 0, 0 }
+};
 
-// Internal data declaration.
-static bool __config_show_prompt           = false;
-static bool __config_show_key_hint         = false;
-static bool __config_user_table_binary     = false;
-static bool __config_long_phrase_first     = false;
+static ToggleConfigData __fuzzy_finals [] = {
+    { N_("Fuzzy_An_Ang"), &__config_Fuzzy_An_Ang, 0 },
+    { N_("Fuzzy_En_Eng"), &__config_Fuzzy_En_Eng, 0 },
+    { N_("Fuzzy_In_Ing"), &__config_Fuzzy_In_Ing, 0 },
+    { 0, 0, 0 }
+};
 
-static bool __have_changed                 = false;
+static ToggleConfigData __fuzzy_others [] = {
+    { N_("Fuzzy_Wang_Huang"), &__config_Fuzzy_Wang_Huang, 0 },
+    { 0, 0, 0 }
+};
 
-static GtkWidget * __widget_show_prompt           = 0;
-static GtkWidget * __widget_show_key_hint         = 0;
-static GtkWidget * __widget_user_table_binary     = 0;
-static GtkWidget * __widget_long_phrase_first     = 0;
-static GtkWidget * __widget_full_width_punct_key  = 0;
-static GtkWidget * __widget_full_width_letter_key = 0;
-static GtkWidget * __widget_mode_switch_key       = 0;
+static ToggleConfigData __gbk_setup [] = {
+    { N_("GBK_setup"), &__config_GBK, 0 },
+    { 0, 0, 0 }
+};
 
-static GtkWidget * __widget_quanpin_setup		  = 0;
-static GtkWidget * __widget_shuangpin_setup		  = 0;
-
-static GtkWidget * __widget_combo					  = 0;
-static GtkWidget * __widget_GBK_setup		      = 0;
-static GtkWidget * __widget_shuangpin_code_command =0;
-static GtkWidget * __widget_show_shuangpin        = 0;
-
-
-static bool is_shuangpin = true;  
-static bool is_not_shuangpin = false;  
-static GtkTooltips * __widget_tooltips            = 0;
-
+static GtkWidget * __widget_quanpin_setup          = 0;
+static GtkWidget * __widget_shuangpin_setup        = 0;
+static GtkWidget * __widget_shuangpin_kind         = 0;
+static GtkWidget * __widget_shuangpin_code_command = 0;
 
 // Declaration of internal functions.
-static void
-on_default_editable_changed          (GtkEditable     *editable,
-                                      gpointer         user_data);
-
-static void
-on_default_toggle_button_toggled     (GtkToggleButton *togglebutton,
-                                      gpointer         user_data);
-
-static void
-on_default_key_selection_clicked     (GtkButton       *button,
-                                      gpointer         user_data);
-
-static void
-setup_widget_value ();
-
-static void
-on_default_radio_toggle_button_toggled(     GtkToggleButton *togglebutton,
-                                      gpointer         user_data);
-
-bool 
-create_setup_fuzzy_window(GtkWidget *notebook);
-
-bool
-create_setup_sp_window(GtkWidget *notebook);
-
-bool
-create_setup_gbk_window(GtkWidget *notebook);
-
-bool
-show_shuangpin_code();
+static void        setup_widget_value ();
+static void        create_setup_sp_window (GtkWidget *notebook);
+static void        create_setup_fuzzy_window (GtkWidget *notebook);
 
 // Function implementations.
+static guint
+shuangpin_kind_index (const String &key)
+{
+    for (guint i = 0; i < __num_shuangpin_kinds; ++i)
+        if (key == __shuangpin_kinds [i].key)
+            return i;
+    return 0;
+}
+
+static void
+set_border (GtkWidget *widget, int width)
+{
+    gtk_widget_set_margin_start (widget, width);
+    gtk_widget_set_margin_end (widget, width);
+    gtk_widget_set_margin_top (widget, width);
+    gtk_widget_set_margin_bottom (widget, width);
+}
+
+static void
+update_shuangpin_sensitivity ()
+{
+    if (__widget_shuangpin_kind)
+        gtk_widget_set_sensitive (__widget_shuangpin_kind, __config_shuangpin);
+    if (__widget_shuangpin_code_command)
+        gtk_widget_set_sensitive (__widget_shuangpin_code_command, __config_shuangpin);
+}
+
+static void
+on_default_toggle_button_toggled (GtkCheckButton *button,
+                                  gpointer        user_data)
+{
+    bool *toggle = static_cast<bool*> (user_data);
+
+    if (toggle) {
+        *toggle = gtk_check_button_get_active (button);
+        __have_changed = true;
+    }
+}
+
+static void
+on_shuangpin_toggled (GtkCheckButton *button,
+                      gpointer        user_data)
+{
+    // Both radio buttons emit "toggled"; only the newly active one counts.
+    if (!gtk_check_button_get_active (button))
+        return;
+
+    bool shuangpin = (GTK_WIDGET (button) == __widget_shuangpin_setup);
+    if (__config_shuangpin != shuangpin) {
+        __config_shuangpin = shuangpin;
+        __have_changed = true;
+    }
+    update_shuangpin_sensitivity ();
+}
+
+static void
+on_shuangpin_kind_changed (GObject    *object,
+                           GParamSpec *pspec,
+                           gpointer    user_data)
+{
+    guint index = gtk_drop_down_get_selected (GTK_DROP_DOWN (object));
+
+    if (index < __num_shuangpin_kinds &&
+        __config_Shuangpin_Kind != __shuangpin_kinds [index].key) {
+        __config_Shuangpin_Kind = __shuangpin_kinds [index].key;
+        __have_changed = true;
+    }
+}
+
+static void
+on_show_shuangpin_code_clicked (GtkButton *button,
+                                gpointer   user_data)
+{
+    const ShuangpinKind &kind =
+        __shuangpin_kinds [shuangpin_kind_index (__config_Shuangpin_Kind)];
+    String title = String (_(kind.label)) + _("shuangpin kind");
+    String file  = String (SCIM_ICONDIR) + "/" + kind.image;
+
+    GtkWidget *window = gtk_window_new ();
+    gtk_window_set_title (GTK_WINDOW (window), _("shuangpin kind"));
+    gtk_window_set_modal (GTK_WINDOW (window), TRUE);
+    gtk_window_set_destroy_with_parent (GTK_WINDOW (window), TRUE);
+    gtk_window_set_resizable (GTK_WINDOW (window), FALSE);
+
+    GtkRoot *root = gtk_widget_get_root (GTK_WIDGET (button));
+    if (GTK_IS_WINDOW (root))
+        gtk_window_set_transient_for (GTK_WINDOW (window), GTK_WINDOW (root));
+
+    GtkWidget *vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
+    set_border (vbox, 8);
+    gtk_window_set_child (GTK_WINDOW (window), vbox);
+
+    GtkWidget *frame = gtk_frame_new (title.c_str ());
+    gtk_box_append (GTK_BOX (vbox), frame);
+
+    GtkWidget *picture = gtk_picture_new_for_filename (file.c_str ());
+    gtk_picture_set_can_shrink (GTK_PICTURE (picture), FALSE);
+    set_border (picture, 4);
+    gtk_frame_set_child (GTK_FRAME (frame), picture);
+
+    GtkWidget *ok = gtk_button_new_with_mnemonic (_("_OK"));
+    gtk_widget_set_halign (ok, GTK_ALIGN_END);
+    gtk_box_append (GTK_BOX (vbox), ok);
+    g_signal_connect_swapped (ok, "clicked",
+                              G_CALLBACK (gtk_window_destroy), window);
+
+    gtk_window_present (GTK_WINDOW (window));
+}
+
+// Add a column of check buttons to box.
+static void
+add_toggle_buttons (GtkWidget *box, ToggleConfigData *data)
+{
+    for (; data->label; ++data) {
+        data->widget = gtk_check_button_new_with_mnemonic (_(data->label));
+        gtk_box_append (GTK_BOX (box), data->widget);
+        g_signal_connect (data->widget, "toggled",
+                          G_CALLBACK (on_default_toggle_button_toggled),
+                          data->value);
+    }
+}
+
+// Add a frame holding a column of check buttons to box.
+static void
+add_toggle_frame (GtkWidget *box, const char *title, ToggleConfigData *data)
+{
+    GtkWidget *frame = gtk_frame_new (title);
+    set_border (frame, 4);
+    gtk_widget_set_vexpand (frame, TRUE);
+    gtk_widget_set_hexpand (frame, TRUE);
+    gtk_box_append (GTK_BOX (box), frame);
+
+    GtkWidget *vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
+    set_border (vbox, 4);
+    gtk_frame_set_child (GTK_FRAME (frame), vbox);
+
+    add_toggle_buttons (vbox, data);
+}
+
+static void
+setup_toggle_buttons (ToggleConfigData *data)
+{
+    for (; data->label; ++data)
+        if (data->widget)
+            gtk_check_button_set_active (GTK_CHECK_BUTTON (data->widget),
+                                         *data->value);
+}
+
 GtkWidget *
 create_setup_window ()
 {
     static GtkWidget *window = 0;
-    if (!window) {
-        GtkWidget *notebook;
-        // Create the Notebook.
-        notebook = gtk_notebook_new ();
-        gtk_widget_show (notebook);
 
-        create_setup_sp_window(notebook);
-        create_setup_fuzzy_window(notebook);
-//        create_setup_gbk_window(notebook);
+    if (!window) {
+        GtkWidget *notebook = gtk_notebook_new ();
+
+        create_setup_sp_window (notebook);
+        create_setup_fuzzy_window (notebook);
 
         window = notebook;
 
@@ -262,95 +386,24 @@ create_setup_window ()
 void
 setup_widget_value ()
 {
-    if (__widget_Fuzzy_Wang_Huang) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_Wang_Huang),
-            __config_Fuzzy_Wang_Huang);
+    setup_toggle_buttons (__fuzzy_initials);
+    setup_toggle_buttons (__fuzzy_finals);
+    setup_toggle_buttons (__fuzzy_others);
+    setup_toggle_buttons (__gbk_setup);
+
+    if (__widget_shuangpin_setup && __widget_quanpin_setup) {
+        gtk_check_button_set_active (
+            GTK_CHECK_BUTTON (__config_shuangpin ? __widget_shuangpin_setup
+                                                 : __widget_quanpin_setup),
+            TRUE);
     }
 
-    if (__widget_Fuzzy_An_Ang) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_An_Ang),
-            __config_Fuzzy_An_Ang);
+    if (__widget_shuangpin_kind) {
+        gtk_drop_down_set_selected (GTK_DROP_DOWN (__widget_shuangpin_kind),
+                                    shuangpin_kind_index (__config_Shuangpin_Kind));
     }
 
-    if (__widget_Fuzzy_En_Eng) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_En_Eng),
-            __config_Fuzzy_En_Eng);
-    }
-
-    if (__widget_Fuzzy_In_Ing) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_In_Ing),
-            __config_Fuzzy_In_Ing);
-    }
-
-    if (__widget_Fuzzy_C_Ch) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_C_Ch),
-            __config_Fuzzy_C_Ch);
-    }
-
-    if (__widget_Fuzzy_S_Sh) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_S_Sh),
-            __config_Fuzzy_S_Sh);
-    }
-
-    if (__widget_Fuzzy_Z_Zh) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_Z_Zh),
-            __config_Fuzzy_Z_Zh);
-    }
-
-    if (__widget_Fuzzy_F_H) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_F_H),
-            __config_Fuzzy_F_H);
-    }
-
-    if (__widget_Fuzzy_L_N) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_L_N),
-            __config_Fuzzy_L_N);
-    }
-
-    if (__widget_Fuzzy_K_G) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_K_G),
-            __config_Fuzzy_K_G);
-    }
-
-    if (__widget_Fuzzy_R_L) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_R_L),
-            __config_Fuzzy_R_L);
-    }
-
-    if (__widget_shuangpin_setup) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_shuangpin_setup),
-            __config_shuangpin);
-    }
-    if (__widget_quanpin_setup) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_quanpin_setup),
-            !__config_shuangpin);
-    }
-
-    if (__widget_Fuzzy_R_L) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_Fuzzy_R_L),
-            __config_Fuzzy_R_L);
-    }
-   
-	if (__widget_GBK_setup) {
-        gtk_toggle_button_set_active (
-            GTK_TOGGLE_BUTTON (__widget_GBK_setup),
-            __config_GBK);
-    }
-	
+    update_shuangpin_sensitivity ();
 }
 
 void
@@ -393,30 +446,18 @@ load_config (const ConfigPointer &config)
         __config_shuangpin =
             config->read (String (SCIM_CONFIG_IMENGINE_CCIN_SHUANGPIN_KEY),
                           __config_shuangpin);
-    	__config_Shuangpin_Kind =
+        __config_Shuangpin_Kind =
             config->read (String (SCIM_CONFIG_IMENGINE_CCIN_SHUANGPIN_KIND_KEY),
                           __config_Shuangpin_Kind);
         __config_GBK =
             config->read (String (SCIM_CONFIG_IMENGINE_CCIN_GBK_KEY),
                           __config_GBK);
 
-		setup_widget_value ();
+        // Fall back to the default kind for unknown values.
+        __config_Shuangpin_Kind =
+            __shuangpin_kinds [shuangpin_kind_index (__config_Shuangpin_Kind)].key;
 
-		String str	= __config_Shuangpin_Kind;
-		if (!strcmp (str.c_str(), "chinesestar")){
-			__config_Shuangpin_Kind = _("chinesestar");
-		}else if (!strcmp (str.c_str(), "nature")){
-			__config_Shuangpin_Kind = _("nature");
-		}else if (!strcmp (str.c_str(), "microsoft")){
-			__config_Shuangpin_Kind = _("microsoft");
-		}else if (!strcmp (str.c_str(), "ziguang")){
-			__config_Shuangpin_Kind = _("ziguang");
-		}else if (!strcmp (str.c_str(), "abc")){
-			__config_Shuangpin_Kind = _("abc");
-		}else if (!strcmp (str.c_str(), "liu")){
-			__config_Shuangpin_Kind = _("liu");
-		}
-		gtk_entry_set_text (GTK_ENTRY (GTK_COMBO (__widget_combo)->entry), (const char*)(__config_Shuangpin_Kind.c_str()) );
+        setup_widget_value ();
 
         __have_changed = false;
     }
@@ -425,8 +466,7 @@ load_config (const ConfigPointer &config)
 void
 save_config (const ConfigPointer &config)
 {
-//    if (!config.null ()) 
-	{
+    if (!config.null ()) {
         config->write (String (SCIM_CONFIG_IMENGINE_CCIN_FUZZY_WANG_HUANG_KEY),
                           __config_Fuzzy_Wang_Huang);
         config->write (String (SCIM_CONFIG_IMENGINE_CCIN_FUZZY_AN_ANG_KEY),
@@ -451,22 +491,7 @@ save_config (const ConfigPointer &config)
                           __config_Fuzzy_R_L);
         config->write (String (SCIM_CONFIG_IMENGINE_CCIN_SHUANGPIN_KEY),
                           __config_shuangpin);
-//        __config_Shuangpin_Kind = gtk_entry_get_text (GTK_ENTRY (GTK_COMBO (__widget_combo)->entry));
-		String str	= gtk_entry_get_text (GTK_ENTRY (GTK_COMBO (__widget_combo)->entry));
-		if (!strcmp (str.c_str(), _("chinesestar"))){
-			__config_Shuangpin_Kind = "chinesestar";
-		}else if (!strcmp (str.c_str(), _("nature"))){
-			__config_Shuangpin_Kind = "nature";
-		}else if (!strcmp (str.c_str(), _("microsoft"))){
-			__config_Shuangpin_Kind = "microsoft";
-		}else if (!strcmp (str.c_str(), _("ziguang"))){
-			__config_Shuangpin_Kind = "ziguang";
-		}else if (!strcmp (str.c_str(), _("abc"))){
-			__config_Shuangpin_Kind = "abc";
-		}else if (!strcmp (str.c_str(), _("liu"))){
-			__config_Shuangpin_Kind = "liu";
-		}
-		config->write (String (SCIM_CONFIG_IMENGINE_CCIN_SHUANGPIN_KIND_KEY),
+        config->write (String (SCIM_CONFIG_IMENGINE_CCIN_SHUANGPIN_KIND_KEY),
                           __config_Shuangpin_Kind);
         config->write (String (SCIM_CONFIG_IMENGINE_CCIN_GBK_KEY),
                           __config_GBK);
@@ -478,450 +503,78 @@ save_config (const ConfigPointer &config)
 bool
 query_changed ()
 {
-    return true;
-//    return __have_changed;
+    return __have_changed;
 }
 
 static void
-on_default_editable_changed (GtkEditable *editable,
-                             gpointer     user_data)
+create_setup_fuzzy_window (GtkWidget *notebook)
 {
-    String *str = static_cast <String *> (user_data);
+    GtkWidget *hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
+    set_border (hbox, 4);
+    gtk_notebook_append_page (GTK_NOTEBOOK (notebook), hbox,
+                              gtk_label_new (_("Fuzzy_Pinyin")));
 
-    if (str) {
-        *str = String (gtk_entry_get_text (GTK_ENTRY (editable)));
-        __have_changed = true;
-    }
+    add_toggle_frame (hbox, _("fuzzy_initial"), __fuzzy_initials);
+
+    GtkWidget *vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_hexpand (vbox, TRUE);
+    gtk_box_append (GTK_BOX (hbox), vbox);
+
+    add_toggle_frame (vbox, _("fuzzy_final"), __fuzzy_finals);
+    add_toggle_frame (vbox, _("other"), __fuzzy_others);
 }
 
 static void
-on_default_toggle_button_toggled (GtkToggleButton *togglebutton,
-                                  gpointer         user_data)
+create_setup_sp_window (GtkWidget *notebook)
 {
-    bool *toggle = static_cast<bool*> (user_data);
+    GtkWidget *vbox2 = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
+    set_border (vbox2, 4);
+    gtk_notebook_append_page (GTK_NOTEBOOK (notebook), vbox2,
+                              gtk_label_new (_("regular")));
 
-    if (toggle) {
-        *toggle = gtk_toggle_button_get_active (togglebutton);
-        __have_changed = true;
-    }
-}
+    GtkWidget *frame = gtk_frame_new (_("pinyin_setup"));
+    set_border (frame, 4);
+    gtk_box_append (GTK_BOX (vbox2), frame);
 
-static void
-on_default_radio_toggle_button_toggled (GtkToggleButton *togglebutton,
-                                  gpointer         user_data)
-{
-    bool *toggle = static_cast<bool*> (user_data);
+    GtkWidget *vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
+    set_border (vbox, 4);
+    gtk_frame_set_child (GTK_FRAME (frame), vbox);
 
-/*    if (!__have_changed && (*toggle)!=__config_shuangpin) {
-        *toggle = gtk_toggle_button_get_active (togglebutton);
-        __have_changed = true;
-    }
-*/
-	if (__config_shuangpin != *toggle)
-		__config_shuangpin = *toggle;
+    __widget_quanpin_setup = gtk_check_button_new_with_label (_("quanpin"));
+    gtk_box_append (GTK_BOX (vbox), __widget_quanpin_setup);
 
-	cout << "__config_shuangpin_toggle==" << __config_shuangpin << endl;
-	if (__config_shuangpin){
-		gtk_widget_set_sensitive(__widget_combo, true);
-		gtk_widget_set_sensitive(__widget_shuangpin_code_command, true);
-	}else{
-		gtk_widget_set_sensitive(__widget_combo, false);
-		gtk_widget_set_sensitive(__widget_shuangpin_code_command, false);
-	}
-}
+    __widget_shuangpin_setup = gtk_check_button_new_with_label (_("shuangpin"));
+    gtk_check_button_set_group (GTK_CHECK_BUTTON (__widget_shuangpin_setup),
+                                GTK_CHECK_BUTTON (__widget_quanpin_setup));
+    gtk_check_button_set_active (GTK_CHECK_BUTTON (__widget_quanpin_setup), TRUE);
+    gtk_box_append (GTK_BOX (vbox), __widget_shuangpin_setup);
 
-static void
-on_default_key_selection_clicked (GtkButton *button,
-                                  gpointer   user_data) 
-{
-    KeyboardConfigData *data = static_cast <KeyboardConfigData *> (user_data);
+    GtkWidget *hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+    gtk_box_append (GTK_BOX (vbox), hbox);
 
-    if (data) {
-        GtkWidget *dialog = scim_key_selection_dialog_new (_(data->title));
-        gint result;
+    const char *kinds [__num_shuangpin_kinds + 1];
+    for (guint i = 0; i < __num_shuangpin_kinds; ++i)
+        kinds [i] = _(__shuangpin_kinds [i].label);
+    kinds [__num_shuangpin_kinds] = 0;
 
-        scim_key_selection_dialog_set_keys (
-            SCIM_KEY_SELECTION_DIALOG (dialog),
-            data->data.c_str ());
+    __widget_shuangpin_kind = gtk_drop_down_new_from_strings (kinds);
+    gtk_widget_set_hexpand (__widget_shuangpin_kind, TRUE);
+    gtk_box_append (GTK_BOX (hbox), __widget_shuangpin_kind);
 
-        result = gtk_dialog_run (GTK_DIALOG (dialog));
+    __widget_shuangpin_code_command = gtk_button_new_with_label (_("Show ..."));
+    gtk_box_append (GTK_BOX (hbox), __widget_shuangpin_code_command);
 
-        if (result == GTK_RESPONSE_OK) {
-            const gchar *keys = scim_key_selection_dialog_get_keys (
-                            SCIM_KEY_SELECTION_DIALOG (dialog));
+    add_toggle_buttons (vbox2, __gbk_setup);
 
-            if (!keys) keys = "";
-
-            if (String (keys) != data->data)
-                gtk_entry_set_text (GTK_ENTRY (data->entry), keys);
-        }
-
-        gtk_widget_destroy (dialog);
-    }
-}
-
-bool
-show_shuangpin_code(){
-    GtkWidget *frame;
-    GtkWidget *vbox;
-    GtkWidget *image;
-	String pinyin_setup_str;
-	__widget_show_shuangpin = gtk_dialog_new_with_buttons (_("shuangpin kind"),
-                                NULL,
-                                GtkDialogFlags (0),
-                                GTK_STOCK_OK,
-                                GTK_RESPONSE_OK,
-			                    NULL);
-
-	gtk_widget_show (__widget_show_shuangpin);
-
-	String str	= gtk_entry_get_text (GTK_ENTRY (GTK_COMBO (__widget_combo)->entry));
-	if (!strcmp (str.c_str(), _("chinesestar"))){
-		str = "sp_st.png";
-		pinyin_setup_str = _("chinesestar");
-	}else if (!strcmp (str.c_str(), _("nature"))){
-		str = "sp_zr.png";
-		pinyin_setup_str = _("nature");
-	}else if (!strcmp (str.c_str(), _("microsoft"))){
-		str = "sp_ms.png";
-		pinyin_setup_str = _("microsoft");
-	}else if (!strcmp (str.c_str(), _("ziguang"))){
-		str = "sp_zg.png";
-		pinyin_setup_str = _("ziguang");
-	}else if (!strcmp (str.c_str(), _("abc"))){
-		str = "sp_zn.png";
-		pinyin_setup_str = _("abc");
-	}else if (!strcmp (str.c_str(), _("liu"))){
-		str = "sp_ls.png";
-		pinyin_setup_str = _("liu");
-	}
-
-	str = string(SCIM_ICONDIR) + "/" + str;
-	
-	pinyin_setup_str += _("shuangpin kind");
-	frame = gtk_frame_new (pinyin_setup_str.c_str());
-    gtk_widget_show (frame);
-    gtk_container_set_border_width (GTK_CONTAINER (frame), 4);
-    gtk_box_pack_start (GTK_BOX (GTK_DIALOG (__widget_show_shuangpin)->vbox),
-                        frame, TRUE, TRUE, 0);
-
-    vbox = gtk_vbox_new (FALSE, 0);
-    gtk_widget_show (vbox);
-    gtk_container_add (GTK_CONTAINER (frame), vbox);
-
-	// 	image = gtk_image_new_from_file("/usr/share/scim/ccinput/ccinput.png");
- 	image = gtk_image_new_from_file (str.c_str());
-    gtk_box_pack_start (GTK_BOX (vbox), image, TRUE, TRUE, 0);
-    gtk_widget_show (image);    
-
-    g_signal_connect_swapped (GTK_OBJECT (__widget_show_shuangpin), 
-                                  "response", 
-                                  G_CALLBACK (gtk_widget_hide),
-                                  GTK_OBJECT (__widget_show_shuangpin));
-
-    g_signal_connect_swapped (GTK_OBJECT (__widget_show_shuangpin), 
-                                  "delete_event", 
-                                  G_CALLBACK (gtk_widget_hide_on_delete),
-                                  GTK_OBJECT (__widget_show_shuangpin));
-
-	gtk_widget_show (__widget_show_shuangpin);
-
-	gint result = gtk_dialog_run (GTK_DIALOG (__widget_show_shuangpin));
-    gtk_widget_destroy (__widget_show_shuangpin);
-    return 1;
-
-}
-
-static void
-on_combo_activate (GtkCombo *combo,
-                   gpointer         user_data)
-{
-//	__config_Shuangpin_Kind = gtk_entry_get_text (GTK_ENTRY (GTK_COMBO (__widget_combo)->entry));
-//    __have_changed = true;
-}
-
-bool 
-create_setup_fuzzy_window(GtkWidget *notebook){
-	GtkWidget *table;
-    GtkWidget *vbox;
-    GtkWidget *vbox2;
-    GtkWidget *vbox3;
-    GtkWidget *vbox4;
-    GtkWidget *hbox;
-    GtkWidget *frame;
-    GtkWidget *frame2;
-    GtkWidget *frame3;
-    GtkWidget *label;
-    int i;
-
-    __widget_tooltips = gtk_tooltips_new ();
-
-    hbox = gtk_hbox_new (FALSE, 8);
-    gtk_widget_show (hbox);
-    gtk_container_add (GTK_CONTAINER (notebook), hbox);
-
-    frame = gtk_frame_new (_("fuzzy_initial"));
-    gtk_widget_show (frame);
-    gtk_container_set_border_width (GTK_CONTAINER (frame), 4);
-    gtk_box_pack_start (GTK_BOX (hbox), frame, TRUE, TRUE, 0);
-
-    vbox = gtk_vbox_new (FALSE, 0);
-    gtk_widget_show (vbox);
-    gtk_container_set_border_width (GTK_CONTAINER (vbox), 0);
-    gtk_box_pack_start (GTK_BOX (hbox), vbox, TRUE, TRUE, 0);
-
-    frame2 = gtk_frame_new (_("fuzzy_final"));
-    gtk_widget_show (frame2);
-    gtk_container_set_border_width (GTK_CONTAINER (frame2), 4);
-    gtk_box_pack_start (GTK_BOX (vbox), frame2, TRUE, TRUE, 0);
-
-    frame3 = gtk_frame_new (_("other"));
-    gtk_widget_show (frame3);
-    gtk_container_set_border_width (GTK_CONTAINER (frame3), 4);
-    gtk_box_pack_start (GTK_BOX (vbox), frame3, TRUE, TRUE, 0);
-
-    vbox2 = gtk_vbox_new (FALSE, 0);
-    gtk_widget_show (vbox2);
-    gtk_container_add (GTK_CONTAINER (frame), vbox2);
-
-    vbox3 = gtk_vbox_new (FALSE, 0);
-    gtk_widget_show (vbox3);
-    gtk_container_add (GTK_CONTAINER (frame2), vbox3);
-
-    vbox4 = gtk_vbox_new (FALSE, 0);
-    gtk_widget_show (vbox4);
-    gtk_container_add (GTK_CONTAINER (frame3), vbox4);
-
-
-        // Create the label for this note page.
-//        label = gtk_label_new (_("Generic"));
-    label = gtk_label_new (_("Fuzzy_Pinyin"));
-    gtk_widget_show (label);
-    gtk_notebook_set_tab_label (GTK_NOTEBOOK (notebook), gtk_notebook_get_nth_page (GTK_NOTEBOOK (notebook), 1), label);
-
-    hbox = gtk_hbox_new (FALSE, 8);
-    gtk_widget_show (hbox);
-    gtk_box_pack_start (GTK_BOX (vbox), hbox, FALSE, FALSE, 0);
-
-    __widget_Fuzzy_Wang_Huang = gtk_check_button_new_with_mnemonic (_("Fuzzy_Wang_Huang"));
-    gtk_widget_show (__widget_Fuzzy_Wang_Huang);
-    gtk_box_pack_start (GTK_BOX (vbox4), __widget_Fuzzy_Wang_Huang, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_Fuzzy_Wang_Huang), 1);
-
-    __widget_Fuzzy_An_Ang = gtk_check_button_new_with_mnemonic (_("Fuzzy_An_Ang"));
-    gtk_widget_show (__widget_Fuzzy_An_Ang);
-    gtk_box_pack_start (GTK_BOX (vbox3), __widget_Fuzzy_An_Ang, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_Fuzzy_An_Ang), 1);
-
-    __widget_Fuzzy_En_Eng = gtk_check_button_new_with_mnemonic (_("Fuzzy_En_Eng"));
-    gtk_widget_show (__widget_Fuzzy_En_Eng);
-    gtk_box_pack_start (GTK_BOX (vbox3), __widget_Fuzzy_En_Eng, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_Fuzzy_En_Eng), 1);
-
-    __widget_Fuzzy_In_Ing = gtk_check_button_new_with_mnemonic (_("Fuzzy_In_Ing"));
-    gtk_widget_show (__widget_Fuzzy_In_Ing);
-    gtk_box_pack_start (GTK_BOX (vbox3), __widget_Fuzzy_In_Ing, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_Fuzzy_In_Ing), 1);
-
-    __widget_Fuzzy_C_Ch = gtk_check_button_new_with_mnemonic (_("Fuzzy_C_Ch"));
-    gtk_widget_show (__widget_Fuzzy_C_Ch);
-    gtk_box_pack_start (GTK_BOX (vbox2), __widget_Fuzzy_C_Ch, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_Fuzzy_C_Ch), 1);
-
-    __widget_Fuzzy_S_Sh = gtk_check_button_new_with_mnemonic (_("Fuzzy_S_Sh"));
-    gtk_widget_show (__widget_Fuzzy_S_Sh);
-    gtk_box_pack_start (GTK_BOX (vbox2), __widget_Fuzzy_S_Sh, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_Fuzzy_S_Sh), 1);
-
-    __widget_Fuzzy_Z_Zh = gtk_check_button_new_with_mnemonic (_("Fuzzy_Z_Zh"));
-    gtk_widget_show (__widget_Fuzzy_Z_Zh);
-    gtk_box_pack_start (GTK_BOX (vbox2), __widget_Fuzzy_Z_Zh, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_Fuzzy_Z_Zh), 1);
-
-    __widget_Fuzzy_F_H = gtk_check_button_new_with_mnemonic (_("Fuzzy_F_H"));
-    gtk_widget_show (__widget_Fuzzy_F_H);
-    gtk_box_pack_start (GTK_BOX (vbox2), __widget_Fuzzy_F_H, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_Fuzzy_F_H), 1);
-
-    __widget_Fuzzy_L_N = gtk_check_button_new_with_mnemonic (_("Fuzzy_L_N"));
-    gtk_widget_show (__widget_Fuzzy_L_N);
-    gtk_box_pack_start (GTK_BOX (vbox2), __widget_Fuzzy_L_N, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_Fuzzy_L_N), 1);
-
-    __widget_Fuzzy_K_G = gtk_check_button_new_with_mnemonic (_("Fuzzy_K_G"));
-    gtk_widget_show (__widget_Fuzzy_K_G);
-    gtk_box_pack_start (GTK_BOX (vbox2), __widget_Fuzzy_K_G, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_Fuzzy_K_G), 1);
-
-    __widget_Fuzzy_R_L = gtk_check_button_new_with_mnemonic (_("Fuzzy_R_L"));
-    gtk_widget_show (__widget_Fuzzy_R_L);
-    gtk_box_pack_start (GTK_BOX (vbox2), __widget_Fuzzy_R_L, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_Fuzzy_R_L), 1);
-
-        
     // Connect all signals.
-    g_signal_connect ((gpointer) __widget_Fuzzy_Wang_Huang, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_Fuzzy_Wang_Huang);
-
-    g_signal_connect ((gpointer) __widget_Fuzzy_An_Ang, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_Fuzzy_An_Ang);
-
-    g_signal_connect ((gpointer) __widget_Fuzzy_En_Eng, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_Fuzzy_En_Eng);
-
-    g_signal_connect ((gpointer) __widget_Fuzzy_In_Ing, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_Fuzzy_In_Ing);
-
-    g_signal_connect ((gpointer) __widget_Fuzzy_C_Ch, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_Fuzzy_C_Ch);
-
-    g_signal_connect ((gpointer) __widget_Fuzzy_S_Sh, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_Fuzzy_S_Sh);
-
-    g_signal_connect ((gpointer) __widget_Fuzzy_Z_Zh, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_Fuzzy_Z_Zh);
-
-    g_signal_connect ((gpointer) __widget_Fuzzy_F_H, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_Fuzzy_F_H);
-
-    g_signal_connect ((gpointer) __widget_Fuzzy_L_N, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_Fuzzy_L_N);
-
-    g_signal_connect ((gpointer) __widget_Fuzzy_K_G, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_Fuzzy_K_G);
-
-    g_signal_connect ((gpointer) __widget_Fuzzy_R_L, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_Fuzzy_R_L);
-
-    // Set all tooltips.
-    gtk_tooltips_set_tip (__widget_tooltips, __widget_show_prompt,
-                              _("If this option is checked, "
-                                "the key prompt of the currently selected phrase "
-                                "will be shown."), NULL);
-
-    gtk_tooltips_set_tip (__widget_tooltips, __widget_show_key_hint,
-                              _("If this option is checked, "
-                                "the remaining keystrokes of the phrases"
-                                "will be shown on the lookup table."), NULL);
-
-    gtk_tooltips_set_tip (__widget_tooltips, __widget_user_table_binary,
-                              _("If this option is checked, "
-                                "the user table will be stored with binary format, "
-                                "this will increase the loading speed."), NULL);
-
-    gtk_tooltips_set_tip (__widget_tooltips, __widget_long_phrase_first,
-                              _("If this option is checked, "
-                                "the longer phrase will be shown "
-                                "in front of others. "), NULL);
-
-
-}
-
-bool
-create_setup_sp_window(GtkWidget *notebook){
-	GtkWidget *table;
-    GtkWidget *vbox;
-    GtkWidget *vbox2;
-    GtkWidget *vbox3;
-    GtkWidget *vbox4;
-    GtkWidget *hbox;
-    GtkWidget *frame;
-    GtkWidget *frame2;
-    GtkWidget *frame3;
-    GtkWidget *label;
-    GSList *group;
-    GtkWidget *radiobutton;
-    int i;
-
-    vbox2 = gtk_vbox_new (FALSE, 8);
-    gtk_widget_show (vbox2);
-    gtk_container_add (GTK_CONTAINER (notebook), vbox2);
-
-	frame = gtk_frame_new (_("pinyin_setup"));
-    gtk_widget_show (frame);
-    gtk_container_set_border_width (GTK_CONTAINER (frame), 4);
-    gtk_box_pack_start (GTK_BOX (vbox2), frame, FALSE, FALSE, 0);
-
-    vbox = gtk_vbox_new (FALSE, 8);
-    gtk_widget_show (vbox);
-    gtk_container_add (GTK_CONTAINER (frame), vbox);
-
-	label = gtk_label_new (_("regular"));
-    gtk_widget_show (label);
-    gtk_notebook_set_tab_label (GTK_NOTEBOOK (notebook), gtk_notebook_get_nth_page (GTK_NOTEBOOK (notebook), 0), label);
-
-     __widget_quanpin_setup = gtk_radio_button_new_with_label (NULL, _("quanpin"));
-    gtk_box_pack_start (GTK_BOX (vbox), __widget_quanpin_setup, FALSE, FALSE, 0);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_quanpin_setup), 1);
-    gtk_widget_show (__widget_quanpin_setup);
-
-    group = gtk_radio_button_get_group (GTK_RADIO_BUTTON (__widget_quanpin_setup));
-    __widget_shuangpin_setup = gtk_radio_button_new_with_label (group, _("shuangpin"));
-    gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (__widget_quanpin_setup), TRUE);
-    gtk_box_pack_start (GTK_BOX (vbox), __widget_shuangpin_setup, FALSE, FALSE, 0);
-    gtk_widget_show (__widget_shuangpin_setup);
-
-    hbox = gtk_hbox_new (FALSE, 0);
-    gtk_widget_show (hbox);
-    gtk_container_add (GTK_CONTAINER (vbox), hbox);
-
-	__widget_combo = gtk_combo_new ();
-	gtk_widget_show (__widget_combo);
-	GList *glist = NULL;
-	glist = g_list_append (glist, _("chinesestar"));
-    glist = g_list_append (glist, _("nature"));
-    glist = g_list_append (glist, _("microsoft")); 
-    glist = g_list_append (glist, _("ziguang")); 
-    glist = g_list_append (glist, _("abc"));
-    glist = g_list_append (glist, _("liu"));
-    gtk_combo_set_popdown_strings (GTK_COMBO (__widget_combo), glist);
-    gtk_container_add (GTK_CONTAINER (hbox), __widget_combo);
-
-	__widget_shuangpin_code_command = gtk_button_new_with_label (_("Show ..."));
-	gtk_widget_show (__widget_shuangpin_code_command);
-    gtk_box_pack_start (GTK_BOX (hbox), __widget_shuangpin_code_command, FALSE, FALSE, 1);
-
-//setup gbk
-    __widget_GBK_setup = gtk_check_button_new_with_mnemonic (_("GBK_setup"));
-    gtk_widget_show (__widget_GBK_setup);
-    gtk_box_pack_start (GTK_BOX (vbox2), __widget_GBK_setup, FALSE, FALSE, 1);
-    gtk_container_set_border_width (GTK_CONTAINER (__widget_GBK_setup), 1);
-	
-	if (!__config_shuangpin){
-		gtk_widget_set_sensitive(__widget_combo, false);
-		gtk_widget_set_sensitive(__widget_shuangpin_code_command, false);
-	}
-
-// Connect all signals.
-	g_signal_connect (G_OBJECT (GTK_COMBO (__widget_combo)), "activate",
-    	                  G_CALLBACK (on_combo_activate), NULL);
-	
-    g_signal_connect ((gpointer) __widget_quanpin_setup, "toggled",
-                          G_CALLBACK (on_default_radio_toggle_button_toggled),
-                          &is_not_shuangpin);
-
-    g_signal_connect ((gpointer) __widget_shuangpin_setup, "toggled",
-                          G_CALLBACK (on_default_radio_toggle_button_toggled),
-                          &is_shuangpin);
-
-	g_signal_connect ((gpointer) __widget_shuangpin_code_command, "clicked",
-                          G_CALLBACK (show_shuangpin_code),
-                          &__config_shuangpin);
-
-    g_signal_connect ((gpointer) __widget_GBK_setup, "toggled",
-                          G_CALLBACK (on_default_toggle_button_toggled),
-                          &__config_GBK);
+    g_signal_connect (__widget_quanpin_setup, "toggled",
+                      G_CALLBACK (on_shuangpin_toggled), NULL);
+    g_signal_connect (__widget_shuangpin_setup, "toggled",
+                      G_CALLBACK (on_shuangpin_toggled), NULL);
+    g_signal_connect (__widget_shuangpin_kind, "notify::selected",
+                      G_CALLBACK (on_shuangpin_kind_changed), NULL);
+    g_signal_connect (__widget_shuangpin_code_command, "clicked",
+                      G_CALLBACK (on_show_shuangpin_code_clicked), NULL);
 }
 
 /*
