@@ -216,7 +216,7 @@ extern "C" {
         _scim_config = config;
 
         _get_table_list (_scim_sys_ccin_list, SCIM_CCIN_SERVER_MODULE_DATADIR);
-        _get_table_list (_scim_user_ccin_list, scim_get_home_dir () + SCIM_PATH_DELIM_STRING + ".scim" + SCIM_PATH_DELIM_STRING + "tables");
+        _get_table_list (_scim_user_ccin_list, scim_get_user_data_dir () + SCIM_PATH_DELIM_STRING + "tables");
         
         _scim_number_of_tables = _scim_sys_ccin_list.size () + _scim_user_ccin_list.size ();
 
@@ -350,6 +350,11 @@ CcinIMEngineFactory::init ()
 		ccin_set_sp_config (SP_CONFIG_LS);
 
     first_time ++;
+
+    // Keep the user glossary and frequency files in the SCIM data dir.
+    String user_dir = scim_get_user_data_dir () + SCIM_PATH_DELIM_STRING + "ccinput";
+    scim_make_dir (user_dir);
+    ccin_set_user_dir ((user_dir + SCIM_PATH_DELIM_STRING).c_str ());
     ccin_open_imfactory ();
 }
 
@@ -513,7 +518,7 @@ CcinIMEngineFactory::get_sys_table_freq_file ()
         else
             tf = m_table_filename;
 
-        fn = scim_get_home_dir () + SCIM_PATH_DELIM_STRING + ".scim" + SCIM_PATH_DELIM_STRING + "tables";
+        fn = scim_get_user_data_dir () + SCIM_PATH_DELIM_STRING + "tables";
 
         //Make the tables dir if it's not exist.
         if (access (fn.c_str (), R_OK | W_OK) != 0) {
@@ -755,11 +760,7 @@ CcinIMEngineInstance::process_key_event (const KeyEvent& key)
             return insert (key.get_ascii_code ());
         }
     }
-#if SCIM_1_2_API
-    if ((key.mask & (~ (SCIM_KEY_ShiftMask + SCIM_KEY_LockMask))) == 0)
-#else
     if ((key.mask & (~ (SCIM_KEY_ShiftMask + SCIM_KEY_CapsLockMask))) == 0)
-#endif
         return post_process (key.get_ascii_code ());
 
     return false;

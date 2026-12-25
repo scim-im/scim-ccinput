@@ -25,8 +25,7 @@
  */
 
 
-#ifndef _FILE_OPERATION_H
-#define _FILE_OPERATION_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -35,6 +34,8 @@ extern "C"
 
 #pragma pack(push, 1)
 
+/* Directory for the user data files, with a trailing slash; ~/.ccinput/ if unset. */
+void ccin_set_user_dir (const char *dir);
 void ccin_open_imfactory ();
 void ccin_save_system_frequency ();
 void ccin_save_user_frequency ();
@@ -62,6 +63,4 @@ int ccin_del_user_phrase (ccinPhraseType_t phraseType, void *node);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

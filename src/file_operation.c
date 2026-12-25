@@ -40,6 +40,7 @@ extern "C"
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <errno.h>
+#include <limits.h>
 
 #include "ccinput.h"
 #include "file_operation.h"
@@ -47,6 +48,64 @@ extern "C"
 #include "glossary_lookup.h"
 
 #define _(stmt...) stmt
+
+static char ccin_user_dir[PATH_MAX];
+
+void
+ccin_set_user_dir (const char *dir)
+{
+	snprintf (ccin_user_dir, sizeof (ccin_user_dir), "%s", dir);
+}
+
+/* Copy the user data directory (with a trailing slash) into buf. */
+static void
+ccin_get_user_dir (char *buf, size_t size)
+{
+	const char *home;
+
+	if (ccin_user_dir[0]) {
+		snprintf (buf, size, "%s", ccin_user_dir);
+		return;
+	}
+	home = getenv ("HOME");
+	snprintf (buf, size, "%s%s", home ? home : "", USER_FILE_PATH);
+}
+
+/* Build the path of a file in the user data directory. */
+static void
+ccin_user_path (char *buf, size_t size, const char *name)
+{
+	char dir[PATH_MAX];
+
+	ccin_get_user_dir (dir, sizeof (dir));
+	/* A truncated path would name the wrong file: leave it empty. */
+	if (snprintf (buf, size, "%s%s", dir, name) >= (int) size)
+		buf[0] = '\0';
+}
+
+/* Open a user file for reading, falling back to the file of the same name
+ * in ~/.ccinput, where versions before scim 1.5 kept it.  New data is always
+ * written to the user data directory.  On failure buf holds the new path. */
+static FILE *
+ccin_open_user_file (char *buf, size_t size, const char *name)
+{
+	const char *home;
+	FILE *fp;
+
+	ccin_user_path (buf, size, name);
+	if ((fp = fopen (buf, "rb")) != NULL || !ccin_user_dir[0])
+		return fp;
+
+	home = getenv ("HOME");
+	if (home) {
+		snprintf (buf, size, "%s%s%s", home, USER_FILE_PATH, name);
+		if ((fp = fopen (buf, "rb")) != NULL)
+			return fp;
+	}
+
+	ccin_user_path (buf, size, name);
+	return NULL;
+}
 
 
 void ccin_load_system_glossary ();
@@ -1882,16 +1941,10 @@ ccin_load_system_glossary ()
 	int size;
 	long off;
 
-	char *path;
-	char gfname[255];
+	char gfname[PATH_MAX];
 
 //   printf("%s\n",SYSTEM_FILE_PATH "" SYSTEM_GLOSSARY_FILE_NAME); 
-	path = getenv ("HOME");
-	bzero (gfname, sizeof(gfname));
-	strcat (gfname, path);
-	strcat (gfname, USER_FILE_PATH);
-	strcat (gfname, SYSTEM_GLOSSARY_FILE_NAME);
-	if ((fp = fopen (gfname, "rb")) == NULL)
+	if ((fp = ccin_open_user_file (gfname, sizeof (gfname), SYSTEM_GLOSSARY_FILE_NAME)) == NULL)
 	{
 		strcat(gfname, SYSTEM_FILE_PATH "" SYSTEM_GLOSSARY_FILE_NAME);
 		fp = fopen (gfname, "rb");
@@ -1931,23 +1984,18 @@ ccin_load_user_frequency ()
 	int offset;
 	int loop;
 	u_short flag;
-	char *path;
-	char buf[255];
+	char buf[PATH_MAX];
 	long off;
 
-	path = getenv ("HOME");
-	bzero (buf, 255);
-	strcat (buf, path);
-	strcat (buf, USER_FILE_PATH);
-	strcat (buf, USER_FREQUENCY_FILE_NAME);
-	if ((fp = fopen (buf, "rb")) == NULL)
+	if ((fp = ccin_open_user_file (buf, sizeof (buf), USER_FREQUENCY_FILE_NAME)) == NULL)
 	{
 		strcat (buf, SYSTEM_FILE_PATH "" USER_FREQUENCY_FILE_NAME);
 		fp = fopen (buf, "rb");
 		if (!fp)
 		{
-//      perror("ccin_load_user_frequency function error");
-			ON_ERROR("fopen")
+			/* A fresh profile has no frequency file yet. */
+			if (errno != ENOENT)
+				ON_ERROR("fopen")
 			user_load_flags = 0;
 			return;
 		}
@@ -2051,17 +2099,10 @@ ccin_load_system_frequency ()
 	int offset;
 	int loop;
 	u_short flag;
-	char *path;
-	char buf[255];
+	char buf[PATH_MAX];
 	long off;
 
-	path = getenv ("HOME");
-	bzero (buf, 255);
-	strcat (buf, path);
-	strcat (buf, USER_FILE_PATH);
-	strcat (buf, SYSTEM_FREQUENCY_FILE_NAME);
-
-	if ((fp = fopen (buf, "rb")) == NULL)
+	if ((fp = ccin_open_user_file (buf, sizeof (buf), SYSTEM_FREQUENCY_FILE_NAME)) == NULL)
 	{
 		strcat (buf, SYSTEM_FILE_PATH "" SYSTEM_FREQUENCY_FILE_NAME);
 		fp = fopen (buf, "rb");
@@ -2612,17 +2653,10 @@ void
 ccin_load_user_glossary ()
 {
 	FILE *fp;
-	char *path;
 	int size;
-	char buf[255];
+	char buf[PATH_MAX];
 
-	path = getenv ("HOME");
-	bzero (buf, 255);
-	strcat (buf, path);
-	strcat (buf, USER_FILE_PATH);
-	strcat (buf, USER_GLOSSARY_FILE_NAME);
-
-	if ((fp = fopen (buf, "rb")) == NULL)
+	if ((fp = ccin_open_user_file (buf, sizeof (buf), USER_GLOSSARY_FILE_NAME)) == NULL)
 	{
 		if ((fp =
 			 fopen (SYSTEM_FILE_PATH "" USER_GLOSSARY_FILE_NAME,
@@ -2661,8 +2695,7 @@ ccin_save_system_frequency ()
 	int offset;
 	int loop;
 	u_short flag;
-	char buf[255];
-	char *path;
+	char buf[PATH_MAX];
 
 	for (i = 0; i < SYLLABLE_TOTAL; i++)
 	{
@@ -2738,12 +2771,9 @@ ccin_save_system_frequency ()
 		}
 	}
 
-	path = getenv ("HOME");
-	bzero (buf, 255);
-	strcat (buf, path);
-	strcat (buf, USER_FILE_PATH);
+	ccin_get_user_dir (buf, sizeof (buf));
 	mkdir (buf, 0700);
-	strcat (buf, SYSTEM_FREQUENCY_FILE_NAME);
+	ccin_user_path (buf, sizeof (buf), SYSTEM_FREQUENCY_FILE_NAME);
 	if ((fp = fopen (buf, "wb")) == NULL)
 	{
 		perror (buf);
@@ -2760,18 +2790,14 @@ ccin_save_user_frequency ()
 {
 	int i;
 	FILE *fp;
-	char buf[255];
-	char *path;
+	char buf[PATH_MAX];
 	ccinPhraseTwoWordInfo_t *tmpTwoWord;
 	ccinPhraseThreeWordInfo_t *tmpThreeWord;
 	ccinPhraseFourWordInfo_t *tmpFourWord;
 
-	path = getenv ("HOME");
-	bzero (buf, 255);
-	strcat (buf, path);
-	strcat (buf, USER_FILE_PATH);
+	ccin_get_user_dir (buf, sizeof (buf));
 	mkdir (buf, 0700);
-	strcat (buf, USER_FREQUENCY_FILE_NAME);
+	ccin_user_path (buf, sizeof (buf), USER_FREQUENCY_FILE_NAME);
 
 //  if(chang_user_phrase_flags == 0) //chang_user_phrase_flags=0说明没有用户自造词,直接退出.
 //    return;
@@ -3212,19 +3238,15 @@ ccin_save_user_glossary ()
 {
 	int i;
 	FILE *fp;
-	char buf[255];
-	char *path;
+	char buf[PATH_MAX];
 	ccinPhraseTwoWordInfo_t *tmpTwoWord;
 	ccinPhraseThreeWordInfo_t *tmpThreeWord;
 	ccinPhraseFourWordInfo_t *tmpFourWord;
 	ccinLongPhraseInfo_t *tmpLongWord;
 
-	path = getenv ("HOME");
-	bzero (buf, 255);
-	strcat (buf, path);
-	strcat (buf, USER_FILE_PATH);
+	ccin_get_user_dir (buf, sizeof (buf));
 	mkdir (buf, 0700);
-	strcat (buf, USER_GLOSSARY_FILE_NAME);
+	ccin_user_path (buf, sizeof (buf), USER_GLOSSARY_FILE_NAME);
 
 	//if(chang_user_phrase_flags == 0) //chang_user_phrase_flags=0说明没有用户自造词,直接退出.
 	//  return;
